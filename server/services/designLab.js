@@ -49,6 +49,9 @@ function queriesFor({ eventType, theme, q, locale }) {
 const sign = (url) => crypto.createHmac('sha256', env.JWT_SECRET).update(`lab:${url}`).digest('base64url').slice(0, 32);
 const proxied = (url) => (url ? `/api/v1/designs/inspiration/image?u=${encodeURIComponent(url)}&s=${sign(url)}` : null);
 
+// Picture sources ask automated clients to say who they are and how to reach them.
+const USER_AGENT = 'SmartEvents-DesignLab/1.0 (https://smart-events-puce.vercel.app; event design reference pictures)';
+
 const cache = new Map(); // query -> { at, results }
 const CACHE_MS = 6 * 60 * 60 * 1000;
 
@@ -65,10 +68,11 @@ async function openverse(query, page = 1, { timeoutMs = 15000 } = {}) {
     const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=20&page=${page}&mature=false`;
     let res;
     try {
-        res = await fetch(url, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, signal: AbortSignal.timeout(timeoutMs) });
+        res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(timeoutMs) });
         if (!res.ok) throw new Error(`Openverse ${res.status}`);
     } catch (err) {
         if (!res || res.status === 429 || res.status >= 500) openverseDownUntil = Date.now() + OPENVERSE_REST_MS;
+        console.warn(`[design lab] Openverse failed (${err.message}); using Wikimedia Commons for 10 minutes`);
         throw err;
     }
     const data = await res.json();
@@ -100,8 +104,11 @@ async function wikimedia(query, { timeoutMs = 9000 } = {}) {
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.results;
     const url = `https://api.wikimedia.org/core/v1/commons/search/page?q=${encodeURIComponent(`${query} filetype:bitmap`)}&limit=20`;
-    const res = await fetch(url, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, signal: AbortSignal.timeout(timeoutMs) });
-    if (!res.ok) throw new Error(`Wikimedia ${res.status}`);
+    const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) {
+        console.warn(`[design lab] Wikimedia answered ${res.status} for "${query}"`);
+        throw new Error(`Wikimedia ${res.status}`);
+    }
     const data = await res.json();
     const results = (data.pages || [])
         .filter((p) => p.thumbnail?.url && /\.(jpe?g|png|webp)$/i.test(p.key || ''))
@@ -185,7 +192,7 @@ async function proxyImage(url, signature) {
     let res;
     let at = url;
     for (let hop = 0; ; hop++) {
-        res = await fetch(at, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, redirect: 'manual', signal: AbortSignal.timeout(20000) });
+        res = await fetch(at, { headers: { 'User-Agent': USER_AGENT }, redirect: 'manual', signal: AbortSignal.timeout(20000) });
         const next = res.status >= 300 && res.status < 400 && res.headers.get('location');
         if (!next) break;
         if (hop >= 4) throw new NotFoundError('The picture is not available.');
