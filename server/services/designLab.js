@@ -52,13 +52,25 @@ const proxied = (url) => (url ? `/api/v1/designs/inspiration/image?u=${encodeURI
 const cache = new Map(); // query -> { at, results }
 const CACHE_MS = 6 * 60 * 60 * 1000;
 
+// When Openverse fails (it times out or refuses from some cloud hosts), skip
+// it for a while so every search does not wait for it to give up again.
+const OPENVERSE_REST_MS = 10 * 60 * 1000;
+let openverseDownUntil = 0;
+
 async function openverse(query, page = 1, { timeoutMs = 15000 } = {}) {
     const key = `${query}|${page}`;
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.results;
+    if (Date.now() < openverseDownUntil) throw new Error('Openverse is resting after failures');
     const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=20&page=${page}&mature=false`;
-    const res = await fetch(url, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, signal: AbortSignal.timeout(timeoutMs) });
-    if (!res.ok) throw new Error(`Openverse ${res.status}`);
+    let res;
+    try {
+        res = await fetch(url, { headers: { 'User-Agent': 'SmartEvents-DesignLab/1.0' }, signal: AbortSignal.timeout(timeoutMs) });
+        if (!res.ok) throw new Error(`Openverse ${res.status}`);
+    } catch (err) {
+        if (!res || res.status === 429 || res.status >= 500) openverseDownUntil = Date.now() + OPENVERSE_REST_MS;
+        throw err;
+    }
     const data = await res.json();
     const results = (data.results || []).map((r) => ({
         id: r.id,
