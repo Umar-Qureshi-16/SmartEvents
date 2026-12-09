@@ -97,7 +97,7 @@ export default function UserManagement() {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                     <h3 className="text-lg font-black text-fg">Accounts</h3>
-                    <p className="text-xs text-muted">{users ? `${users.length} accounts · ${counts.customer} organizers · ${counts.provider} vendors · ${counts.admin + counts.superadmin} admins` : 'Loading…'}</p>
+                    <p className="text-xs text-muted">{users ? `${users.length} account${users.length === 1 ? '' : 's'} · ${counts.customer} organizer${counts.customer === 1 ? '' : 's'} · ${counts.provider} vendor${counts.provider === 1 ? '' : 's'} · ${counts.admin + counts.superadmin} admin${counts.admin + counts.superadmin === 1 ? '' : 's'}` : 'Loading…'}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <label className="relative flex-1 min-w-[12rem]">

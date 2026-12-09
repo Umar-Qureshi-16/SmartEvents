@@ -179,6 +179,10 @@ exports.listPublicVendors = async (req, res) => {
             ];
         }
 
+        // Only accounts that are vendors now: a profile left behind by an
+        // account whose role was changed (say, to admin) is not listed.
+        query.userId = { $in: await require('../models/User').find({ role: 'provider', status: 'active' }).distinct('_id') };
+
         const skip = (Number(page) - 1) * Number(limit);
 
         const [profiles, total] = await Promise.all([
