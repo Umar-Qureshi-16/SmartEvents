@@ -235,7 +235,7 @@ export default function ProviderDashboard({ user }) {
                             </span>
                             <div className="space-y-1 min-w-0">
                                 <StarRating value={profile?.rating || 0} size={14} showValue count={profile?.reviewsCount || 0} />
-                                <p className="text-xs text-muted">{pStats.completedBookings || 0} events delivered</p>
+                                <p className="text-xs text-muted">{pStats.completedBookings || 0} {pStats.completedBookings === 1 ? "event" : "events"} delivered</p>
                             </div>
                         </div>
                         <dl className="grid grid-cols-3 gap-2 mt-4 text-center">
