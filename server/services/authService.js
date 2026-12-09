@@ -144,7 +144,12 @@ class AuthService {
             throw new UnauthorizedError('Invalid email or password.');
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        // Accounts made with Google have no password until the Super Admin (or
+        // the person, from Settings) sets one. Same answer as a wrong password,
+        // so this never reveals how an email signed up.
+        const isMatch = user.password
+            ? await bcrypt.compare(password, user.password)
+            : (await bcrypt.compare(password, '$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidiu'), false);
         if (!isMatch) throw new UnauthorizedError('Invalid email or password.');
 
         if (user.status === 'banned') {
@@ -405,6 +410,9 @@ class AuthService {
         const user = await User.findById(userId).select('+password');
         if (!user) throw new NotFoundError('User not found.');
 
+        if (!user.password) {
+            throw new BadRequestError('Your account signs in with Google, so it has no current password to change. Ask the Super Admin to set one.');
+        }
         const matches = await bcrypt.compare(currentPassword, user.password);
         if (!matches) throw new UnauthorizedError('Your current password is incorrect.');
 
