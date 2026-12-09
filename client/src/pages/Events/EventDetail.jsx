@@ -180,19 +180,19 @@ const EventDetail = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
                     {/* Visual Section */}
                     <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="space-y-8">
-                        <div className={`${event.image ? 'aspect-[4/5]' : 'h-56'} rounded-[40px] overflow-hidden border border-border relative glass`}>
+                        <div className={`${event.image ? 'aspect-[4/5]' : 'h-36 md:h-56'} rounded-[40px] overflow-hidden border border-border relative glass`}>
                             {event.image ? (
                                 <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
                             ) : (
                                 /* No photo yet: a short date banner instead of a tall empty box */
-                                <div className="w-full h-full flex items-end justify-between gap-6 p-8 bg-gradient-to-br from-brand/15 via-surface to-surface">
+                                <div className="w-full h-full flex items-end justify-between gap-6 p-6 md:p-8 bg-gradient-to-br from-brand/15 via-surface to-surface">
                                     <div>
-                                        <div className="text-6xl font-black leading-none text-brand">{new Date(event.date).getDate()}</div>
+                                        <div className="text-5xl md:text-6xl font-black leading-none text-brand">{new Date(event.date).getDate()}</div>
                                         <div className="text-sm font-bold uppercase tracking-widest text-muted mt-2">
                                             {new Date(event.date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
                                         </div>
                                     </div>
-                                    <Calendar size={56} className="text-brand/30 shrink-0" />
+                                    <Calendar size={48} className="text-brand/30 shrink-0" />
                                 </div>
                             )}
                             <div className="absolute top-8 left-8 bg-surface/90 backdrop-blur-xl border border-border px-6 py-2 rounded-2xl">
